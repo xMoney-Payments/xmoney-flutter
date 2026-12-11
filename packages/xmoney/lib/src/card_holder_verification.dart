@@ -83,6 +83,8 @@ Map<String, dynamic> _configWithoutCallbacks(PaymentConfig configuration) {
     if (configuration.card != null) 'card': configuration.card!.toJson(),
     if (configuration.paymentMethods != null)
       'paymentMethods': configuration.paymentMethods!.toJson(),
+    if (configuration.customerDetails != null)
+      'customerDetails': configuration.customerDetails!.toJson(),
     if (configuration.options != null)
       'options': configuration.options!.toJson(),
   };

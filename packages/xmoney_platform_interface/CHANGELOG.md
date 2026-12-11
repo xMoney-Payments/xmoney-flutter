@@ -4,6 +4,20 @@ All notable changes to the `xmoney_platform_interface` package are documented he
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-10
+
+### Breaking changes
+
+- `UserInterfaceStyle`, `AppearanceColors`, `PrimaryButtonColors`, `PrimaryButtonConfig`, `AppearanceConfig`, and `OptionsConfig.style` are removed.
+- Appearance is `Appearance`, with `ColorSchemePreference`, `ThemeColor`, `Corners`, `AppearanceOverrides`, `AppearanceTypography`, `AppearanceBorders`, and `AppearanceShape`.
+- Exhaustive switches on `PaymentResult` must handle `PaymentResultProcessing`.
+
+### Added
+
+- `CustomerDetailsConfig`, `CustomerDetailsFields`, `CustomerDetailsDefaults`, and `CryptoConfig`.
+- `TransactionCryptoStatus` and `Transaction.cryptoTransactionStatus`.
+- `PaymentResultProcessing`.
+
 ## [1.0.0] - 2026-10-22
 
 First stable release.

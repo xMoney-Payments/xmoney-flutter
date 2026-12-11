@@ -5,8 +5,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/xMoney-Payments/xmoney-ios.git",
       "state" : {
-        "revision" : "3b97560336f0ff2d72ee6064995128f39fdb7caa",
-        "version" : "1.1.0"
+        "revision" : "475560087cc683eff011d58c3d42f05c3c42c791",
+        "version" : "1.2.0"
       }
     }
   ],

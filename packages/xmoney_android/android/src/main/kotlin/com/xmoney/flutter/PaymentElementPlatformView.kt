@@ -23,8 +23,7 @@ import com.xmoney.paymentelement.EmbeddedEvent
 import com.xmoney.paymentelement.EmbeddedPaymentController
 import com.xmoney.paymentelement.PaymentElement
 import com.xmoney.paymentelement.rememberEmbeddedPayment
-import com.xmoney.payments.config.AppearanceConfig
-import com.xmoney.payments.config.UserInterfaceStyle
+import com.xmoney.payments.config.Appearance
 import com.xmoney.payments.model.PaymentError
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
@@ -198,7 +197,7 @@ internal class PaymentElementPlatformView(
                                 emitEvent(
                                     mapOf(
                                         "type" to "onUpdateFailed",
-                                        "code" to event.error.code,
+                                        "code" to paymentErrorCode(event.error),
                                         "message" to event.error.merchantMessage(),
                                     ),
                                 )
@@ -271,7 +270,7 @@ internal class PaymentElementPlatformView(
                 val args = call.arguments as? Map<String, Any?>
                 @Suppress("UNCHECKED_CAST")
                 val appearance = args?.get("appearance") as? Map<String, Any?>
-                controllerRef?.updateAppearance(AppearanceConfig.from(appearance))
+                controllerRef?.updateAppearance(Appearance.from(appearance))
                 result.success(null)
             }
             "updateLocale" -> {
@@ -279,21 +278,18 @@ internal class PaymentElementPlatformView(
                 if (locale != null) controllerRef?.updateLocale(locale)
                 result.success(null)
             }
-            "updateStyle" -> {
-                val style = (call.arguments as? Map<*, *>)?.get("style") as? String
-                if (style != null) {
-                    controllerRef?.updateStyle(UserInterfaceStyle.from(style))
-                }
-                result.success(null)
-            }
             "updateWalletAppearance" -> {
                 @Suppress("UNCHECKED_CAST")
                 val args = call.arguments as? Map<String, Any?>
                 @Suppress("UNCHECKED_CAST")
                 val google = args?.get("googlePay") as? Map<String, Any?>
-                controllerRef?.updateWalletAppearance(
-                    BridgeConfigParser.parseWalletAppearance(google),
-                )
+                // No Google Pay map means this call is not for this platform.
+                // Parsing null would reset the button to the default style.
+                if (google != null) {
+                    controllerRef?.updateWalletAppearance(
+                        BridgeConfigParser.parseWalletAppearance(google),
+                    )
+                }
                 result.success(null)
             }
             "updateAll" -> {
@@ -353,10 +349,8 @@ internal class PaymentElementPlatformView(
                     "Superseded by a newer updateOrder call",
                     null,
                 )
-            } catch (error: PaymentError.PaymentInProgress) {
-                result.error("PAYMENT_IN_PROGRESS", error.merchantMessage(), null)
             } catch (error: PaymentError) {
-                result.error(error.code, error.merchantMessage(), null)
+                result.error(paymentErrorCode(error), error.merchantMessage(), null)
             } catch (_: Exception) {
                 result.error("PRESENT_ERROR", "Failed to present", null)
             } finally {
@@ -395,14 +389,18 @@ internal class PaymentElementPlatformView(
         hostActivity.lifecycleScope.launch {
             try {
                 controller.updateOrder(intent)
+                // A later Compose rebuild binds `prepared`. Keep it on this order.
+                prepared = BridgeConfigParser.parse(
+                    configuration.orEmpty(),
+                    orderPayload,
+                    orderChecksum,
+                )
                 emitAvailabilityIfChanged(controller)
                 result.success(null)
             } catch (error: CancellationException) {
                 result.error("SUPERSEDED_UPDATE_ORDER", "Superseded by a newer updateOrder call", null)
-            } catch (error: PaymentError.PaymentInProgress) {
-                result.error("PAYMENT_IN_PROGRESS", error.merchantMessage(), null)
             } catch (error: PaymentError) {
-                result.error(error.code, error.merchantMessage(), null)
+                result.error(paymentErrorCode(error), error.merchantMessage(), null)
             } catch (error: Exception) {
                 result.error("PRESENT_ERROR", "Failed to present", null)
             }

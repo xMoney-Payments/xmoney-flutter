@@ -508,7 +508,8 @@ extension WalletPayButtonControllerTestHooks on WalletPayButtonController {
   void detachForTest() => _detach();
 }
 
-/// Updates the order or appearance of a mounted [ApplePayButton] or [GooglePayButton].
+/// Updates the order, appearance, or locale of a mounted [ApplePayButton] or
+/// [GooglePayButton].
 class WalletPayButtonController {
   final OrderUpdater _orders = OrderUpdater();
 
@@ -557,4 +558,11 @@ class WalletPayButtonController {
   /// Restyles the mounted wallet button.
   Future<void> updateAppearance(WalletAppearance appearance) async =>
       _orders.invoke('updateAppearance', appearance.toJson());
+
+  /// Sets the locale used the next time the wallet sheet is presented.
+  ///
+  /// Android applies it on the existing controller. iOS rebuilds the button
+  /// with the same order and emits ready again.
+  Future<void> updateLocale(String locale) async =>
+      _orders.invoke('updateLocale', {'locale': locale});
 }

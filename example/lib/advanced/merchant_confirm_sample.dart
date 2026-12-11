@@ -45,8 +45,9 @@ class _MerchantConfirmSampleState extends State<MerchantConfirmSample> {
       _intent = null;
     });
     try {
-      final intent =
-          await DemoCheckoutBackend(widget.secrets).createPaymentIntent();
+      final intent = await DemoCheckoutBackend(
+        widget.secrets,
+      ).createPaymentIntent();
       if (!mounted) return;
       setState(() => _intent = intent);
     } catch (e) {
@@ -105,7 +106,7 @@ class _MerchantConfirmSampleState extends State<MerchantConfirmSample> {
                   },
                   onResult: (result) {
                     setState(() => _lastResult = result);
-                    if (result is! PaymentResultCanceled) {
+                    if (orderConsumed(result, false)) {
                       setState(() => _consumed = true);
                     }
                   },

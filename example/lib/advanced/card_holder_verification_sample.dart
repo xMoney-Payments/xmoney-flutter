@@ -48,8 +48,9 @@ class _CardHolderVerificationSampleState
       _intent = null;
     });
     try {
-      final intent =
-          await DemoCheckoutBackend(widget.secrets).createPaymentIntent();
+      final intent = await DemoCheckoutBackend(
+        widget.secrets,
+      ).createPaymentIntent();
       if (!mounted) return;
       setState(() => _intent = intent);
     } catch (e) {
@@ -103,8 +104,10 @@ class _CardHolderVerificationSampleState
                   configuration: PaymentConfig(
                     publicKey: widget.secrets.publicKey,
                     options: OptionsConfig(
-                      style: exampleForcedStyle(dark),
-                      appearance: exampleAppearance(),
+                      appearance: applyExampleColorScheme(
+                        exampleAppearance(),
+                        dark,
+                      ),
                     ),
                     card: CardConfig(
                       savedCards: const SavedCardsConfig(enabled: true),
@@ -117,8 +120,7 @@ class _CardHolderVerificationSampleState
                           setState(
                             () => _chvStatus = 'CHV: ${result.status.value}',
                           );
-                          return result.status ==
-                              CardHolderMatchStatus.matched;
+                          return result.status == CardHolderMatchStatus.matched;
                         },
                       ),
                     ),
@@ -131,7 +133,7 @@ class _CardHolderVerificationSampleState
                   },
                   onResult: (result) {
                     setState(() => _lastResult = result);
-                    if (result is! PaymentResultCanceled) {
+                    if (orderConsumed(result, false)) {
                       setState(() => _consumed = true);
                     }
                   },

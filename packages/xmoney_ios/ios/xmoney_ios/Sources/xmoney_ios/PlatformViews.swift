@@ -215,7 +215,7 @@ final class PaymentElementPlatformView: NSObject, FlutterPlatformView {
                 result(nil)
                 return
             }
-            element?.updateAppearance(PaymentConfig.AppearanceConfig.from(appearance))
+            element?.updateAppearance(PaymentConfig.Appearance.from(appearance))
             reportHeight()
             result(nil)
         case "updateLocale":
@@ -226,17 +226,6 @@ final class PaymentElementPlatformView: NSObject, FlutterPlatformView {
                 return
             }
             element?.updateLocale(locale)
-            reportHeight()
-            result(nil)
-        case "updateStyle":
-            guard let args = call.arguments as? [String: Any],
-                  let styleRaw = args["style"] as? String,
-                  let style = PaymentConfig.UserInterfaceStyle(rawValue: styleRaw)
-            else {
-                result(nil)
-                return
-            }
-            element?.updateStyle(style)
             reportHeight()
             result(nil)
         case "updateWalletAppearance":
@@ -471,7 +460,7 @@ final class PaymentElementPlatformView: NSObject, FlutterPlatformView {
             case let .updateFailed(error):
                 let body: [String: Any] = [
                     "type": "onUpdateFailed",
-                    "code": error.code,
+                    "code": bridgeErrorCode(error),
                     "message": error.merchantMessage(),
                 ]
                 Task { @MainActor in
@@ -768,6 +757,16 @@ final class ApplePayButtonPlatformView: NSObject, FlutterPlatformView {
             appearanceMap = map
             button.apply(appearance: BridgeConfigParser.parseWalletAppearance(map))
             result(nil)
+        case "updateLocale":
+            guard let args = call.arguments as? [String: Any],
+                  let locale = args["locale"] as? String
+            else {
+                result(nil)
+                return
+            }
+            configurationMap["options"] = optionsBySettingLocale(locale)
+            bind()
+            result(nil)
         case "updateProps":
             guard let args = call.arguments as? [String: Any] else {
                 result(nil)
@@ -800,7 +799,26 @@ final class ApplePayButtonPlatformView: NSObject, FlutterPlatformView {
         }
     }
 
+    /// Keeps the rest of `options` when the nested map arrives as an NSDictionary.
+    private func optionsBySettingLocale(_ locale: String) -> [String: Any] {
+        var options: [String: Any] = [:]
+        if let existing = configurationMap["options"] as? [String: Any] {
+            options = existing
+        } else if let existing = configurationMap["options"] as? NSDictionary {
+            for (key, value) in existing {
+                if let key = key as? String {
+                    options[key] = value
+                }
+            }
+        }
+        options["locale"] = locale
+        return options
+    }
+
     private func bind() {
+        // A locale or config rebuild replaces the Apple Pay session. An order
+        // update still in flight would write intent against that new session.
+        updateTask?.cancel()
         didSendReady = false
         hasBoundOrder = false
         didReportMountFailure = false
@@ -968,6 +986,9 @@ final class ApplePayButtonPlatformView: NSObject, FlutterPlatformView {
                     result(self.supersededUpdateError())
                     return
                 }
+                // A later rebind must use this order, not the mount order.
+                self.orderPayload = bound.orderPayload
+                self.orderChecksum = bound.orderChecksum
                 self.intent = bound
                 self.hasBoundOrder = true
                 self.syncEnabled()
@@ -1037,7 +1058,7 @@ final class ApplePayButtonPlatformView: NSObject, FlutterPlatformView {
         if hasBoundOrder {
             let body: [String: Any] = [
                 "type": "onUpdateFailed",
-                "code": error.code,
+                "code": bridgeErrorCode(error),
                 "message": error.merchantMessage(),
             ]
             buttonChannel.invokeMethod(

@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:xmoney/xmoney.dart';
 import 'package:xmoney_platform_interface/xmoney_platform_interface.dart';
 
+import 'package:xmoney/src/card_holder_verification.dart';
 import 'package:xmoney/src/errors.dart';
 import 'package:xmoney/src/native_event_router.dart';
 import 'package:xmoney/src/native_events.dart';
@@ -70,6 +71,64 @@ void main() {
         (result as PaymentResultFailed).error.message,
         stableMessages['APPLE_PAY'],
       );
+    });
+
+    test('parses processing and crypto status', () {
+      final result = parsePaymentResult(
+        '{"status":"processing","transaction":{"id":"tx_2","cryptoTransactionStatus":"processing"}}',
+      );
+      expect(result, isA<PaymentResultProcessing>());
+      final transaction = (result as PaymentResultProcessing).transaction;
+      expect(transaction.id, 'tx_2');
+      expect(
+        transaction.cryptoTransactionStatus,
+        TransactionCryptoStatus.processing,
+      );
+    });
+
+    test('drops an unknown crypto status', () {
+      final result = parsePaymentResult(
+        '{"status":"complete","transaction":{"id":"tx_3","cryptoTransactionStatus":"later"}}',
+      );
+      expect(
+        (result as PaymentResultComplete).transaction.cryptoTransactionStatus,
+        isNull,
+      );
+    });
+  });
+
+  test('appearance json uses native keys', () {
+    const appearance = Appearance(
+      colorScheme: ColorSchemePreference.dark,
+      brandColor: ThemeColor('#112233'),
+      shape: AppearanceShape(corners: Corners.rounded(), pillButtons: false),
+      typography: AppearanceTypography(fontFamily: 'Roboto'),
+    );
+    expect(appearance.toJson(), {
+      'colorScheme': 'dark',
+      'brandColor': '#112233',
+      'typography': {'fontFamily': 'Roboto'},
+      'shape': {'corners': 'rounded', 'pillButtons': false},
+    });
+    const pair = ThemeColor.pair(light: '#111111', dark: '#eeeeee');
+    expect(pair.toJson(), {'light': '#111111', 'dark': '#eeeeee'});
+  });
+
+  test('native configuration includes customer details and crypto', () {
+    addTearDown(resetCardHolderVerificationForTest);
+    final config = toNativeConfiguration(
+      const PaymentConfig(
+        publicKey: 'pk_test_x',
+        paymentMethods: PaymentMethodsConfig(
+          crypto: CryptoConfig(enabled: true),
+        ),
+        customerDetails: CustomerDetailsConfig(card: true, applePay: true),
+      ),
+      'chv_unused',
+    );
+    expect(config['customerDetails'], {'card': true, 'applePay': true});
+    expect(config['paymentMethods'], {
+      'crypto': {'enabled': true},
     });
   });
 

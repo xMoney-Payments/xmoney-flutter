@@ -16,19 +16,20 @@ Flutter SDK for [xMoney](https://xmoney.com) checkout. Three surfaces, one `Paym
 - iOS 15.0+
 - Android `minSdk` 23
 
-Native SDKs: Android `com.xmoney:*` **1.1.0**, iOS `XMoneyPaymentSheet` **1.1.0**.
+Native SDKs: Android `com.xmoney:*` **1.2.0**, iOS Swift package `xmoney-ios` **1.2.0**.
 
 ## Installation
 
 ```yaml
 dependencies:
-  xmoney: ^1.0.0
+  xmoney: ^1.2.0
 ```
 
 ```bash
 flutter pub get
-cd ios && pod install   # iOS only
 ```
+
+iOS resolves `xmoney-ios` **1.2.0** as a Swift package. CocoaPods Trunk does not have 1.2.0. If Swift Package Manager is off, add `pod 'XMoneyPaymentSheet', :git => 'https://github.com/xMoney-Payments/xmoney-ios.git', :tag => '1.2.0'` before `flutter_install_all_ios_pods`.
 
 Put only a **publishable** `publicKey` (`pk_test_…` / `pk_live_…`) in the app. Create orders on **your server**. Never ship a secret API key.
 
@@ -45,6 +46,8 @@ final result = await sheet.present(intent);
 switch (result) {
   case PaymentResultComplete(:final transaction):
     break;
+  case PaymentResultProcessing(:final transaction):
+    break; // crypto on-chain; do not retry
   case PaymentResultFailed(:final error):
     break;
   case PaymentResultCanceled():

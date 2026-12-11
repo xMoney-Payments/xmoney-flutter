@@ -39,6 +39,9 @@ Transaction? _pickTransaction(Object? value) {
     externalOrderId: value['externalOrderId'] as String?,
     description: value['description'] as String?,
     customerData: _pickCustomer(value['customerData']),
+    cryptoTransactionStatus: TransactionCryptoStatus.tryParse(
+      value['cryptoTransactionStatus'] as String?,
+    ),
   );
 }
 
@@ -64,6 +67,11 @@ PaymentResult parsePaymentResult(Object? value) {
   }
   if (statusRaw == 'complete') {
     return PaymentResultComplete(
+      _pickTransaction(payload['transaction']) ?? const Transaction(),
+    );
+  }
+  if (statusRaw == 'processing') {
+    return PaymentResultProcessing(
       _pickTransaction(payload['transaction']) ?? const Transaction(),
     );
   }

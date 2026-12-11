@@ -51,8 +51,9 @@ class _WalletPaySampleState extends State<WalletPaySample> {
       _intent = null;
     });
     try {
-      final intent =
-          await DemoCheckoutBackend(widget.secrets).createPaymentIntent();
+      final intent = await DemoCheckoutBackend(
+        widget.secrets,
+      ).createPaymentIntent();
       if (!mounted) return;
       setState(() => _intent = intent);
     } catch (e) {
@@ -178,7 +179,7 @@ class _WalletPaySampleState extends State<WalletPaySample> {
       });
     }
     setState(() => _lastResult = result);
-    if (result is! PaymentResultCanceled) {
+    if (orderConsumed(result, false)) {
       setState(() => _consumed = true);
     }
   }

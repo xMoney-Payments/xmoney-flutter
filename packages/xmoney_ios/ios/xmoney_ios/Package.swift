@@ -4,7 +4,7 @@
 import PackageDescription
 
 // Flutter looks for this manifest at ios/xmoney_ios/Package.swift.
-// The pin matches xmoney_ios.podspec so SwiftPM cannot float past CocoaPods.
+// The pin matches xmoney_ios.podspec. 1.2.0 and later are not on CocoaPods Trunk.
 
 let package = Package(
     name: "xmoney_ios",
@@ -16,7 +16,7 @@ let package = Package(
     ],
     dependencies: [
         .package(name: "FlutterFramework", path: "../FlutterFramework"),
-        .package(url: "https://github.com/xMoney-Payments/xmoney-ios.git", exact: "1.1.0")
+        .package(url: "https://github.com/xMoney-Payments/xmoney-ios.git", exact: "1.2.0")
     ],
     targets: [
         .target(

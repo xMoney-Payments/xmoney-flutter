@@ -533,16 +533,15 @@ class PaymentElementController {
   ) => _orders.updateOrderWith(createOrder);
 
   /// Restyles the mounted form without remounting.
-  Future<void> updateAppearance(AppearanceConfig appearance) async =>
+  ///
+  /// Color scheme is [Appearance.colorScheme]. Pass a new [Appearance] to
+  /// change light, dark, or automatic chrome.
+  Future<void> updateAppearance(Appearance appearance) async =>
       _orders.invoke('updateAppearance', {'appearance': appearance.toJson()});
 
   /// Sets UI language and pay-button amount punctuation.
   Future<void> updateLocale(String locale) async =>
       _orders.invoke('updateLocale', {'locale': locale});
-
-  /// Sets light, dark, or automatic chrome on the mounted form.
-  Future<void> updateStyle(UserInterfaceStyle style) async =>
-      _orders.invoke('updateStyle', {'style': style.value});
 
   /// Restyles the Apple Pay or Google Pay button on the mounted form.
   Future<void> updateWalletAppearance({

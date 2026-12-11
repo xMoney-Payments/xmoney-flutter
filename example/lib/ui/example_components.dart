@@ -74,8 +74,9 @@ class ExampleButton extends StatelessWidget {
           color: primary ? colors.accent : colors.card,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(ExampleRadii.pill),
-            side:
-                primary ? BorderSide.none : BorderSide(color: colors.hairline),
+            side: primary
+                ? BorderSide.none
+                : BorderSide(color: colors.hairline),
           ),
           child: InkWell(
             onTap: disabled ? null : onPressed,
@@ -157,8 +158,11 @@ class ExampleStatusChip extends StatelessWidget {
       ),
       child: Text(
         text,
-        style:
-            TextStyle(color: tint, fontSize: 14, fontWeight: FontWeight.w500),
+        style: TextStyle(
+          color: tint,
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+        ),
       ),
     );
   }
@@ -328,10 +332,7 @@ class _MerchantReadyGateState extends State<MerchantReadyGate> {
         children: [
           ExcludeSemantics(
             excluding: !_hasBound,
-            child: IgnorePointer(
-              ignoring: !_hasBound,
-              child: widget.child,
-            ),
+            child: IgnorePointer(ignoring: !_hasBound, child: widget.child),
           ),
           if (!_hasBound) Positioned.fill(child: ColoredBox(color: cover)),
           if (!_hasBound) placeholder,
@@ -365,8 +366,10 @@ class _ExampleCheckoutSkeletonState extends State<ExampleCheckoutSkeleton>
     duration: const Duration(milliseconds: 900),
   )..repeat(reverse: true);
 
-  late final Animation<double> _alpha = Tween<double>(begin: 0.08, end: 0.16)
-      .animate(CurvedAnimation(parent: _pulse, curve: Curves.fastOutSlowIn));
+  late final Animation<double> _alpha = Tween<double>(
+    begin: 0.08,
+    end: 0.16,
+  ).animate(CurvedAnimation(parent: _pulse, curve: Curves.fastOutSlowIn));
 
   @override
   void dispose() {
@@ -527,8 +530,10 @@ class ExampleThemeToggle extends StatelessWidget {
     return IconButton(
       onPressed: context.toggleExampleTheme,
       tooltip: dark ? 'Switch to light theme' : 'Switch to dark theme',
-      icon: Icon(dark ? Icons.dark_mode_outlined : Icons.light_mode_outlined,
-          color: colors.text),
+      icon: Icon(
+        dark ? Icons.dark_mode_outlined : Icons.light_mode_outlined,
+        color: colors.text,
+      ),
     );
   }
 }
@@ -663,77 +668,103 @@ class SampleScaffold extends StatelessWidget {
 }
 
 class ExampleResultPanel extends StatelessWidget {
-  const ExampleResultPanel({required this.result, super.key});
+  const ExampleResultPanel({
+    required this.result,
+    this.fallbackAmount,
+    this.successTitle = 'Payment complete',
+    this.failureTitle = 'Payment didn’t go through',
+    this.canceledTitle = 'Payment canceled',
+    super.key,
+  });
 
   final PaymentResult result;
+  final String? fallbackAmount;
+  final String successTitle;
+  final String failureTitle;
+  final String canceledTitle;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.exampleColors;
-    final hero = _resultHero(result);
-    final rows = _resultRows(result);
+    final hero = _resultHero(
+      result,
+      colors: colors,
+      dark: context.exampleDark,
+      successTitle: successTitle,
+      failureTitle: failureTitle,
+      canceledTitle: canceledTitle,
+    );
+    final rows = _resultRows(result, fallbackAmount);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ExampleCard(
-          child: Column(
-            children: [
-              if (hero.icon != null)
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: hero.iconBg,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(hero.icon, color: hero.iconTint, size: 28),
-                ),
-              if (hero.icon != null) const SizedBox(height: 12),
-              Text(
-                hero.title,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: colors.text,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                hero.subtitle,
-                textAlign: TextAlign.center,
-                style: TextStyle(color: colors.muted, fontSize: 14),
-              ),
-            ],
+        Center(
+          child: Container(
+            width: 72,
+            height: 72,
+            decoration: BoxDecoration(
+              color: hero.iconBg,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(hero.icon, color: hero.iconTint, size: 32),
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 20),
+        Text(
+          hero.title,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: colors.text,
+            fontSize: 24,
+            fontWeight: FontWeight.w700,
+            height: 28 / 24,
+            letterSpacing: -0.3,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          hero.subtitle,
+          textAlign: TextAlign.center,
+          style: TextStyle(color: colors.muted, fontSize: 14, height: 20 / 14),
+        ),
+        const SizedBox(height: 20),
         ExampleCard(
           padding: 0,
           child: Column(
             children: [
               for (var i = 0; i < rows.length; i++) ...[
                 if (i > 0)
-                  Divider(height: 1, color: colors.hairline, indent: 20),
+                  Divider(
+                    height: 1,
+                    thickness: 1,
+                    color: colors.hairline,
+                    indent: 20,
+                    endIndent: 20,
+                  ),
                 Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 10,
+                  ),
                   child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Text(
-                          rows[i].label,
-                          style: TextStyle(color: colors.muted, fontSize: 14),
-                        ),
+                      Text(
+                        rows[i].label,
+                        style: TextStyle(color: colors.muted, fontSize: 14),
                       ),
-                      Flexible(
+                      const SizedBox(width: 12),
+                      Expanded(
                         child: Text(
                           rows[i].value,
                           textAlign: TextAlign.end,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: colors.text,
-                            fontSize: 14,
+                            fontSize: 16,
                             fontWeight: FontWeight.w600,
+                            height: 22 / 16,
                           ),
                         ),
                       ),
@@ -753,16 +784,16 @@ class _ResultHero {
   const _ResultHero({
     required this.title,
     required this.subtitle,
-    this.icon,
-    this.iconTint,
-    this.iconBg,
+    required this.icon,
+    required this.iconTint,
+    required this.iconBg,
   });
 
   final String title;
   final String subtitle;
-  final IconData? icon;
-  final Color? iconTint;
-  final Color? iconBg;
+  final IconData icon;
+  final Color iconTint;
+  final Color iconBg;
 }
 
 class _KvRow {
@@ -771,73 +802,186 @@ class _KvRow {
   final String value;
 }
 
-_ResultHero _resultHero(PaymentResult result) {
+_ResultHero _resultHero(
+  PaymentResult result, {
+  required ExamplePalette colors,
+  required bool dark,
+  required String successTitle,
+  required String failureTitle,
+  required String canceledTitle,
+}) {
+  final purpleSoft = ExampleColors.purple.withValues(alpha: 0.12);
   return switch (result) {
-    PaymentResultComplete() => const _ResultHero(
-        title: 'Payment complete',
-        subtitle: 'Your payment went through.',
-        icon: Icons.check,
-        iconTint: ExampleColors.purple,
-        iconBg: Color(0x1F7C4DFF),
-      ),
-    PaymentResultFailed() => const _ResultHero(
-        title: 'Payment didn’t go through',
-        subtitle: 'Something went wrong. You can try again.',
-        icon: Icons.close,
-        iconTint: ExampleColors.error,
-        iconBg: Color(0x1FFF4757),
-      ),
-    PaymentResultCanceled() => const _ResultHero(
-        title: 'Payment canceled',
-        subtitle: 'You closed checkout before finishing.',
-      ),
+    PaymentResultComplete() => _ResultHero(
+      title: successTitle,
+      subtitle: 'Your payment went through.',
+      icon: Icons.check,
+      iconTint: ExampleColors.purple,
+      iconBg: purpleSoft,
+    ),
+    PaymentResultFailed() => _ResultHero(
+      title: failureTitle,
+      subtitle: 'Something went wrong. You can try again.',
+      icon: Icons.close,
+      iconTint: ExampleColors.error,
+      iconBg: ExampleColors.error.withValues(alpha: 0.12),
+    ),
+    PaymentResultProcessing() => _ResultHero(
+      title: 'Payment processing',
+      subtitle:
+          'Your transfer is being confirmed. Your server polls for the final result.',
+      icon: Icons.remove,
+      iconTint: ExampleColors.purple,
+      iconBg: purpleSoft,
+    ),
+    PaymentResultCanceled() => _ResultHero(
+      title: canceledTitle,
+      subtitle: 'You closed checkout before finishing.',
+      icon: Icons.remove,
+      iconTint: colors.muted,
+      iconBg: dark ? colors.elevated : colors.bg,
+    ),
   };
 }
 
-List<_KvRow> _resultRows(PaymentResult result) {
-  if (result is PaymentResultComplete) {
-    final tx = result.transaction;
-    final customer = tx.customerData;
-    final name = [
-      customer?.firstName,
-      customer?.lastName,
-    ].where((s) => s != null && s.trim().isNotEmpty).join(' ');
-    final rows = <_KvRow>[
-      _KvRow('Status',
-          tx.status?.trim().isNotEmpty == true ? tx.status! : 'Complete'),
-    ];
-    final amount = _formatResultAmount(tx.amount, tx.currencyKey);
-    if (amount != null) rows.add(_KvRow('Amount', amount));
-    if (tx.id?.trim().isNotEmpty == true) {
-      rows.add(_KvRow('Transaction', tx.id!));
-    }
-    if (name.isNotEmpty) rows.add(_KvRow('Customer', name));
-    if (customer?.email?.trim().isNotEmpty == true) {
-      rows.add(_KvRow('Email', customer!.email!));
-    }
-    return rows;
-  }
-  if (result is PaymentResultFailed) {
-    return [
-      _KvRow(
-          'Error',
-          result.error.message.isNotEmpty
-              ? result.error.message
-              : result.error.code),
-    ];
-  }
-  return const [_KvRow('Status', 'Canceled')];
+List<_KvRow> _resultRows(PaymentResult result, String? fallbackAmount) {
+  return switch (result) {
+    PaymentResultComplete(:final transaction) => _completeRows(
+      transaction,
+      fallbackAmount,
+    ),
+    PaymentResultProcessing(:final transaction) => _processingRows(
+      transaction,
+      fallbackAmount,
+    ),
+    PaymentResultFailed(:final error) => [
+      const _KvRow('Status', 'Failed'),
+      _KvRow('Error code', error.code),
+      _KvRow('Message', error.message),
+    ],
+    PaymentResultCanceled() => const [
+      _KvRow('Status', 'Canceled'),
+      _KvRow('Message', 'No charge was made.'),
+    ],
+  };
 }
 
-String? _formatResultAmount(String? amount, String? currency) {
-  final raw = amount?.trim();
-  if (raw == null || raw.isEmpty) return null;
+List<_KvRow> _completeRows(Transaction transaction, String? fallbackAmount) {
+  final customer = transaction.customerData;
+  final name = [
+    _present(customer?.firstName),
+    _present(customer?.lastName),
+  ].whereType<String>().join(' ');
+  final rows = <_KvRow>[
+    _KvRow('Status', _present(transaction.status) ?? 'Complete'),
+  ];
+  final crypto = transaction.cryptoTransactionStatus?.value;
+  if (crypto != null) rows.add(_KvRow('Crypto status', crypto));
+  final amount = _formatResultAmount(
+    transaction.amount,
+    transaction.currencyKey,
+    fallbackAmount,
+  );
+  if (amount != null) rows.add(_KvRow('Amount', amount));
+  final euro = _present(transaction.amountInEuro);
+  if (euro != null) rows.add(_KvRow('Amount in EUR', '€$euro'));
+  final id = _present(transaction.id);
+  if (id != null) rows.add(_KvRow('Transaction', id));
+  final external = _present(transaction.externalOrderId);
+  if (external != null) rows.add(_KvRow('External order', external));
+  final description = _present(transaction.description);
+  if (description != null) rows.add(_KvRow('Description', description));
+  if (name.isNotEmpty) rows.add(_KvRow('Customer', name));
+  final email = _present(customer?.email);
+  if (email != null) rows.add(_KvRow('Email', email));
+  final identifier = _present(customer?.identifier);
+  if (identifier != null) rows.add(_KvRow('Identifier', identifier));
+  final phone = _present(customer?.phone);
+  if (phone != null) rows.add(_KvRow('Phone', phone));
+  final country = _present(customer?.country);
+  if (country != null) rows.add(_KvRow('Country', country));
+  final city = _present(customer?.city);
+  if (city != null) rows.add(_KvRow('City', city));
+  final address = _customerAddress(customer);
+  if (address != null) rows.add(_KvRow('Address', address));
+  final created = _present(customer?.creationDate);
+  if (created != null) rows.add(_KvRow('Date', _formatCustomerDate(created)));
+  return rows;
+}
+
+List<_KvRow> _processingRows(Transaction transaction, String? fallbackAmount) {
+  final rows = <_KvRow>[const _KvRow('Status', 'Processing')];
+  final crypto = transaction.cryptoTransactionStatus?.value;
+  if (crypto != null) rows.add(_KvRow('Crypto status', crypto));
+  final amount = _formatResultAmount(
+    transaction.amount,
+    transaction.currencyKey,
+    fallbackAmount,
+  );
+  if (amount != null) rows.add(_KvRow('Amount', amount));
+  final id = _present(transaction.id);
+  if (id != null) rows.add(_KvRow('Transaction', id));
+  rows.add(
+    const _KvRow('Message', 'Poll the transaction for the final result.'),
+  );
+  return rows;
+}
+
+String? _present(String? value) {
+  final trimmed = value?.trim();
+  if (trimmed == null || trimmed.isEmpty) return null;
+  return trimmed;
+}
+
+String? _customerAddress(TransactionCustomer? customer) {
+  if (customer == null) return null;
+  final joined = [
+    _present(customer.address),
+    _present(customer.state),
+    _present(customer.zipCode),
+  ].whereType<String>().join(', ');
+  return joined.isEmpty ? null : joined;
+}
+
+String _formatCustomerDate(String raw) {
+  final date = DateTime.tryParse(raw);
+  if (date == null) return raw;
+  final local = date.toLocal();
+  const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+  final hour24 = local.hour;
+  final hour = hour24 % 12 == 0 ? 12 : hour24 % 12;
+  final minute = local.minute.toString().padLeft(2, '0');
+  final period = hour24 >= 12 ? 'PM' : 'AM';
+  return '${months[local.month - 1]} ${local.day}, ${local.year}, $hour:$minute $period';
+}
+
+String? _formatResultAmount(
+  String? amount,
+  String? currency,
+  String? fallback,
+) {
+  final raw = _present(amount);
+  if (raw == null) return fallback;
   final cur = (currency ?? '').toUpperCase();
   return switch (cur) {
     'EUR' => '€$raw',
     'USD' => '\$$raw',
     'GBP' => '£$raw',
-    _ => cur.isNotEmpty ? '$raw $cur' : raw,
+    '' => raw,
+    _ => '$raw $cur',
   };
 }
 
@@ -930,8 +1074,11 @@ class ExampleSwitchRow extends StatelessWidget {
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      Text(subtitle,
-                          style: TextStyle(color: colors.muted, fontSize: 13)),
+                      if (subtitle.isNotEmpty)
+                        Text(
+                          subtitle,
+                          style: TextStyle(color: colors.muted, fontSize: 13),
+                        ),
                     ],
                   ),
                 ),
@@ -986,8 +1133,9 @@ class ExampleSegmentedRow<T extends Object> extends StatelessWidget {
                       option.label,
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color:
-                            option.value == value ? colors.text : colors.muted,
+                        color: option.value == value
+                            ? colors.text
+                            : colors.muted,
                         fontWeight: FontWeight.w600,
                         fontSize: 13,
                       ),
@@ -1033,12 +1181,18 @@ class ExampleStepperRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title,
-                    style: TextStyle(
-                        color: colors.text, fontWeight: FontWeight.w600)),
+                Text(
+                  title,
+                  style: TextStyle(
+                    color: colors.text,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
                 if (caption != null)
-                  Text(caption!,
-                      style: TextStyle(color: colors.muted, fontSize: 13)),
+                  Text(
+                    caption!,
+                    style: TextStyle(color: colors.muted, fontSize: 13),
+                  ),
               ],
             ),
           ),
@@ -1057,9 +1211,13 @@ class ExampleStepperRow extends StatelessWidget {
                 ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Text(valueLabel,
-                      style: TextStyle(
-                          color: colors.text, fontWeight: FontWeight.w600)),
+                  child: Text(
+                    valueLabel,
+                    style: TextStyle(
+                      color: colors.text,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
                 _StepButton(
                   icon: Icons.add,
@@ -1133,18 +1291,25 @@ class ExampleOptionRow<T> extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(title,
-                          style: TextStyle(
-                              color: colors.text, fontWeight: FontWeight.w600)),
+                      Text(
+                        title,
+                        style: TextStyle(
+                          color: colors.text,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                       if (caption != null)
-                        Text(caption!,
-                            style:
-                                TextStyle(color: colors.muted, fontSize: 13)),
+                        Text(
+                          caption!,
+                          style: TextStyle(color: colors.muted, fontSize: 13),
+                        ),
                     ],
                   ),
                 ),
-                Text(value.label,
-                    style: TextStyle(color: colors.muted, fontSize: 14)),
+                Text(
+                  value.label,
+                  style: TextStyle(color: colors.muted, fontSize: 14),
+                ),
                 Icon(Icons.chevron_right, color: colors.muted, size: 20),
               ],
             ),
@@ -1166,11 +1331,14 @@ class ExampleOptionRow<T> extends StatelessWidget {
             children: [
               Padding(
                 padding: const EdgeInsets.all(16),
-                child: Text(title,
-                    style: TextStyle(
-                        color: colors.text,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700)),
+                child: Text(
+                  title,
+                  style: TextStyle(
+                    color: colors.text,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
               for (final option in options)
                 ListTile(

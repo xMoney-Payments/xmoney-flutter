@@ -15,8 +15,12 @@ bool isNotInitialized(Object error) {
   return error is XMoneyPaymentError && error.code == 'NOT_INITIALIZED';
 }
 
-UserInterfaceStyle exampleForcedStyle(bool dark) {
-  return dark ? UserInterfaceStyle.alwaysDark : UserInterfaceStyle.alwaysLight;
+ColorSchemePreference exampleColorScheme(bool dark) {
+  return dark ? ColorSchemePreference.dark : ColorSchemePreference.light;
+}
+
+Appearance applyExampleColorScheme(Appearance appearance, bool dark) {
+  return appearance.copyWith(colorScheme: exampleColorScheme(dark));
 }
 
 WalletAppearance exampleWalletAppearance(bool dark) {
@@ -25,31 +29,7 @@ WalletAppearance exampleWalletAppearance(bool dark) {
   );
 }
 
-AppearanceColors _appearanceColors({
-  required String primary,
-  required String background,
-  required String component,
-  required String text,
-  required String muted,
-  required String hairline,
-}) {
-  return AppearanceColors(
-    primary: primary,
-    background: background,
-    componentBackground: component,
-    componentBorder: hairline,
-    componentDivider: hairline,
-    primaryText: text,
-    secondaryText: muted,
-    componentText: text,
-    placeholderText: muted,
-    icon: muted,
-    error: '#FF4757',
-    containerBorder: hairline,
-  );
-}
-
-AppearanceConfig exampleAppearance({
+Appearance exampleAppearance({
   String? primary,
   String? primaryDark,
   String? buttonBackground,
@@ -58,31 +38,24 @@ AppearanceConfig exampleAppearance({
   final p = primary ?? '#7C4DFF';
   final pDark = primaryDark ?? p;
   final payBg = buttonBackground ?? p;
+  final payDark = buttonBackground ?? pDark;
   final payText = buttonText ?? '#FFFFFF';
-  final pay = PrimaryButtonColors(background: payBg, text: payText);
-  return AppearanceConfig(
-    colorsLight: _appearanceColors(
-      primary: p,
-      background: '#F4F3FB',
-      component: '#FFFFFF',
-      text: '#16141A',
-      muted: AppearanceHex.lightMuted,
-      hairline: AppearanceHex.lightHairline,
+  return Appearance(
+    brandColor: ThemeColor.pair(light: payBg, dark: payDark),
+    accentColor: ThemeColor.pair(light: p, dark: pDark),
+    backgroundColor: const ThemeColor.pair(light: '#F4F3FB', dark: '#09090B'),
+    overrides: AppearanceOverrides(
+      onBrandColor: ThemeColor.pair(light: payText, dark: payText),
+      textColor: const ThemeColor.pair(light: '#16141A', dark: '#FAFAFA'),
+      componentColor: const ThemeColor.pair(light: '#FFFFFF', dark: '#18181B'),
+      borderColor: const ThemeColor.pair(
+        light: AppearanceHex.lightHairline,
+        dark: AppearanceHex.darkHairline,
+      ),
     ),
-    colorsDark: _appearanceColors(
-      primary: pDark,
-      background: '#09090B',
-      component: '#18181B',
-      text: '#FAFAFA',
-      muted: '#A1A1AA',
-      hairline: AppearanceHex.darkHairline,
-    ),
-    borderRadius: 24,
-    primaryButton: PrimaryButtonConfig(
-      colorsLight: pay,
-      colorsDark: pay,
-      borderRadius: 9999,
-      borderWidth: 0,
+    shape: const AppearanceShape(
+      corners: Corners.radius(24),
+      pillButtons: true,
     ),
   );
 }
@@ -90,7 +63,7 @@ AppearanceConfig exampleAppearance({
 PaymentConfig defaultPaymentConfig(
   DemoSecrets secrets, {
   required bool dark,
-  AppearanceConfig? appearance,
+  Appearance? appearance,
   bool applePayEnabled = true,
   bool googlePayEnabled = true,
   bool savedCardsEnabled = true,
@@ -104,8 +77,10 @@ PaymentConfig defaultPaymentConfig(
     ),
     card: CardConfig(savedCards: SavedCardsConfig(enabled: savedCardsEnabled)),
     options: OptionsConfig(
-      style: exampleForcedStyle(dark),
-      appearance: appearance ?? exampleAppearance(),
+      appearance: applyExampleColorScheme(
+        appearance ?? exampleAppearance(),
+        dark,
+      ),
     ),
   );
 }
@@ -128,12 +103,11 @@ bool isNativeBoundSheetEvent(PaymentSheetEvent event) {
 }
 
 bool isNativeBoundElementEvent(PaymentElementEvent event) {
-  return event is PaymentElementReadyEvent ||
-      event is PaymentElementAvailabilityEvent;
+  return event is PaymentElementReadyEvent;
 }
 
 bool isNativeBoundWalletEvent(WalletPayEvent event) {
-  return event is WalletPayReadyEvent || event is WalletPayAvailabilityEvent;
+  return event is WalletPayReadyEvent;
 }
 
 String? bindFailureMessage(PaymentResult result) {
@@ -144,10 +118,13 @@ String? bindFailureMessage(PaymentResult result) {
 }
 
 bool orderConsumed(PaymentResult result, bool didProcess) {
-  if (result is PaymentResultComplete || result is PaymentResultFailed) {
-    return true;
-  }
-  return didProcess;
+  return switch (result) {
+    PaymentResultComplete() || PaymentResultProcessing() => true,
+    PaymentResultFailed(:final error) =>
+      error.code != 'CUSTOMER_DETAILS_INVALID' &&
+          error.code != 'METHOD_UNAVAILABLE',
+    PaymentResultCanceled() => didProcess,
+  };
 }
 
 String resultMessage(PaymentResult result) {
@@ -156,6 +133,10 @@ String resultMessage(PaymentResult result) {
       (transaction.id?.isNotEmpty ?? false)
           ? 'Paid · ${transaction.id}'
           : 'Payment complete',
+    PaymentResultProcessing(:final transaction) =>
+      (transaction.id?.isNotEmpty ?? false)
+          ? 'Processing · ${transaction.id}'
+          : 'Payment processing',
     PaymentResultFailed(:final error) =>
       error.message.isNotEmpty ? error.message : error.code,
     PaymentResultCanceled() => 'Canceled',

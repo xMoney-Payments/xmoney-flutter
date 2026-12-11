@@ -6,6 +6,43 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-10
+
+Pins native SDKs to Swift package `xmoney-ios` **1.2.0** and Maven `com.xmoney:*` **1.2.0**.
+
+CocoaPods Trunk stopped accepting new versions on 2026-12-02, so the iOS SDK is no longer published there. Flutter resolves it as a Swift package. Apps that still use CocoaPods must depend on git tag `1.2.0`.
+
+### Breaking changes
+
+- `AppearanceConfig`, `AppearanceColors`, `PrimaryButtonConfig`, `PrimaryButtonColors`, `UserInterfaceStyle`, `OptionsConfig.style`, and `PaymentElementController.updateStyle` are removed.
+- Appearance is `Appearance`: `colorScheme`, `brandColor`, `accentColor`, `backgroundColor`, `neutralTint`, `overrides`, `typography.fontFamily`, `borders.width`, and `shape` (`corners`, `pillButtons`).
+- `PaymentResult` has `PaymentResultProcessing`. Add it to any exhaustive switch.
+- `customerDetails` and `paymentMethods.crypto` are new configuration. Changing them prepares the native view again.
+
+### Migration
+
+| 1.1 | 1.2 |
+| --- | --- |
+| `options.style` / `updateStyle` | `appearance.colorScheme` (`automatic`, `light`, or `dark`) and `updateAppearance` |
+| `colors` / `colorsLight` / `colorsDark` | `brandColor`, `accentColor`, `backgroundColor`, `neutralTint`, `overrides`. A color is one hex string, or `ThemeColor.pair` for light and dark. |
+| `borderRadius` | `shape.corners` (`Corners.sharp`, `Corners.standard`, `Corners.rounded`, or `Corners.radius` from 0 to 24) |
+| `borderWidth` | `borders.width` |
+| `primaryButton` | `brandColor`, `shape.pillButtons`, `overrides.onBrandColor` |
+| `font.scale` | Removed. The system font scale applies. |
+| `font.family` | `typography.fontFamily` |
+
+Handle `PaymentResultProcessing`: the crypto transfer is on-chain and waiting for confirmation. The order is consumed. Do not offer a retry. Poll the transaction from your backend, or wait for the webhook. `transaction.cryptoTransactionStatus` is set for crypto payments.
+
+Handle `CUSTOMER_DETAILS_INVALID`: the order is not consumed. `METHOD_UNAVAILABLE` is a method that does not apply to this site or order. The order is not consumed. Other failures still consume the order.
+
+Closing the crypto page can still return canceled after the transfer has started. Confirm that order from your backend.
+
+### Added
+
+- `PaymentConfig.customerDetails` (`card`, `applePay`, `googlePay`, `fields`, `defaultValues`).
+- `PaymentConfig.paymentMethods.crypto`.
+- `PaymentResultProcessing` and `Transaction.cryptoTransactionStatus`.
+
 ## [1.0.0] - 2026-10-22
 
 First stable release.

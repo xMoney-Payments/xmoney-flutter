@@ -16,20 +16,25 @@ Flutter SDK for [xMoney](https://xmoney.com) checkout. Three surfaces, one `Paym
 - iOS 15.0+
 - Android `minSdk` 23
 
-Native SDKs: Android `com.xmoney:*` **1.1.0**, iOS `XMoneyPaymentSheet` **1.1.0**.
+Native SDKs: Android `com.xmoney:*` **1.2.0**, iOS Swift package `xmoney-ios` **1.2.0**.
 
 ## Installation
 
-Latest release: **`1.0.0`**
+Latest release: **`1.2.0`**
 
 ```yaml
 dependencies:
-  xmoney: ^1.0.0
+  xmoney: ^1.2.0
 ```
 
 ```bash
 flutter pub get
-cd ios && pod install   # iOS only
+```
+
+iOS resolves `xmoney-ios` **1.2.0** as a Swift package. CocoaPods Trunk stopped accepting new versions on 2026-12-02, so there is no `XMoneyPaymentSheet` **1.2.0** pod. If Swift Package Manager is off, add this to the Podfile before `flutter_install_all_ios_pods`:
+
+```ruby
+pod 'XMoneyPaymentSheet', :git => 'https://github.com/xMoney-Payments/xmoney-ios.git', :tag => '1.2.0'
 ```
 
 Put only a **publishable** `publicKey` (`pk_test_…` / `pk_live_…`) in the app. Create orders on **your server**. Never ship a secret API key.
@@ -74,15 +79,16 @@ Every surface delivers the same sealed type:
 
 ```dart
 switch (result) {
-  case PaymentResultComplete(:final transaction): // paid
-  case PaymentResultFailed(:final error):         // error.code / error.message
-  case PaymentResultCanceled():                   // user dismissed; no error payload
+  case PaymentResultComplete(:final transaction):    // paid
+  case PaymentResultProcessing(:final transaction):  // crypto on-chain; do not retry
+  case PaymentResultFailed(:final error):            // error.code / error.message
+  case PaymentResultCanceled():                      // user dismissed; no error payload
 }
 ```
 
 `failed` messages are SDK-authored. Do not display raw server bodies.
 
-Interim events (`PaymentSheetReadyEvent`, `PaymentSheetProcessingEvent`, `PaymentSheetUpdateFailedEvent`) are optional and do not replace the result. `ready` fires once per mounted surface, after the form or wallet button has drawn, and not when the first load fails — end merchant loading on `PaymentResultFailed` as well as `ready`. `processing` is an in-flight charge only — `updateOrder` does not emit it. `PaymentSheetUpdateFailedEvent` means a later order bind failed; Pay stays locked on the previous order until `updateOrder` succeeds.
+Interim events (`PaymentSheetReadyEvent`, `PaymentSheetProcessingEvent`, `PaymentSheetUpdateFailedEvent`) are optional and do not replace the result. `ready` fires once per mounted surface, after the form or wallet button has drawn, and not when the first load fails — end merchant loading on a failed `onResult` as well as `ready`. `PaymentSheetProcessingEvent` is an in-flight charge only — `updateOrder` does not emit it. It is not `PaymentResultProcessing`, the terminal result when a crypto transfer is already on-chain. `PaymentSheetUpdateFailedEvent` means a later order bind failed; Pay stays locked on the previous order until `updateOrder` succeeds.
 
 ## Order lifecycle
 
@@ -91,10 +97,14 @@ Order checksums are **one-shot**. After a consumed result the bound order cannot
 | Outcome                                           | Consumes order? | What you do                                  |
 | ------------------------------------------------- | --------------- | -------------------------------------------- |
 | `PaymentResultComplete`                           | Yes             | New `PaymentIntent` for another payment      |
-| `PaymentResultFailed`                             | Yes             | New `PaymentIntent`                          |
+| `PaymentResultProcessing`                         | Yes             | Do not retry. Poll the transaction, or wait for the webhook |
+| `PaymentResultFailed` with `CUSTOMER_DETAILS_INVALID` or `METHOD_UNAVAILABLE` | No | Correct the details, or do not offer that method. Use the **same** intent |
+| Other `PaymentResultFailed`                       | Yes             | New `PaymentIntent`                          |
 | `PaymentResultCanceled` **after** pay / 3DS started | Yes           | New `PaymentIntent`                          |
 | Sheet closed **before** pay (header, drag, scrim) | No              | Present the **same** intent again            |
 | Wallet dismissed **before** authorization         | No              | Present / tap again with the **same** intent |
+
+Closing the crypto page can still return `PaymentResultCanceled` after the transfer has started. That result can settle later. Confirm the order from your backend. The webhook is the source of truth.
 
 Embedded and wallet buttons stay mounted after a consumed result; Pay / wallet disable (`isOrderConsumed`). Unmount them, or pass a **new** `intent`.
 
@@ -190,7 +200,7 @@ PaymentElement(
 )
 ```
 
-After `PaymentResultComplete` / `PaymentResultFailed` / post-submit `PaymentResultCanceled`, hide the element (or pass a new `intent`). Pre-pay cancel does not consume — keep it mounted.
+After `PaymentResultComplete` / `PaymentResultProcessing` / a consuming `PaymentResultFailed` / post-submit `PaymentResultCanceled`, hide the element (or pass a new `intent`). `CUSTOMER_DETAILS_INVALID` and `METHOD_UNAVAILABLE` do not consume — keep it mounted. Pre-pay cancel does not consume either.
 
 ### Update the order
 
@@ -223,7 +233,7 @@ Copy-paste sample: [`update_order_sample.dart`](example/lib/advanced/update_orde
 
 ### Live appearance
 
-Call `updateAppearance` / `updateLocale` / `updateStyle` / `updateWalletAppearance` on `PaymentElementController` instead of recreating `PaymentConfig` for style-only changes. Changing `publicKey`, `card`, or `paymentMethods` pushes a full native update.
+Call `updateAppearance` / `updateLocale` / `updateWalletAppearance` on `PaymentElementController` instead of recreating `PaymentConfig` for style-only changes. Color scheme is `appearance.colorScheme`. Changing `publicKey`, `card`, `paymentMethods`, or `customerDetails` pushes a full native update.
 
 Payment Sheet snapshots config at `present()` — pass appearance on `PaymentConfig` and present again to replace an idle sheet.
 
@@ -377,14 +387,17 @@ PaymentConfig(
       type: SubmitButtonType.pay, // book, buy, checkout, donate, …
     ),
   ),
+  customerDetails: CustomerDetailsConfig(
+    card: true, // also saved cards and crypto
+    applePay: true,
+    googlePay: true,
+  ),
   options: OptionsConfig(
     locale: 'en-US', // UI language + pay-button amount punctuation
-    style: UserInterfaceStyle.automatic,
-    appearance: AppearanceConfig(
-      colorsLight: AppearanceColors(primaryText: '#16141a'),
-      colorsDark: AppearanceColors(primaryText: '#f7f6f9'),
-      borderRadius: 12, // card fields + methods container
-      primaryButton: PrimaryButtonConfig(borderRadius: 12),
+    appearance: Appearance(
+      colorScheme: ColorSchemePreference.automatic,
+      brandColor: ThemeColor.pair(light: '#7C4DFF', dark: '#9F55FF'),
+      shape: AppearanceShape(corners: Corners.radius(12), pillButtons: false),
     ),
   ),
 )
@@ -401,7 +414,11 @@ PaymentConfig(
 
 Pay uses current field validity. Cardholder name is always collected.
 
-**Appearance** — pass `colorsLight` / `colorsDark` so the form matches your chrome. Card fields use `appearance.borderRadius` (default 16) and `colors.componentBorder`. Pay button radius comes from `appearance.primaryButton.borderRadius` (default a pill, `9999`). Pass `12` for a squircle. On a mounted Element, call `updateAppearance` / `updateStyle` / `updateWalletAppearance`. See [`exampleAppearance()`](example/lib/sample_helpers.dart) for a copy-paste palette.
+**Appearance** — an empty `Appearance` is the built-in light and dark themes. Set `brandColor`, `accentColor`, `backgroundColor`, and `neutralTint`. A color is one hex string, or `ThemeColor.pair` for light and dark. `overrides` paint exact roles and are not adjusted. `shape.corners` is `Corners.sharp` (0), `Corners.standard` (16), `Corners.rounded` (24), or `Corners.radius` from 0 to 24. `shape.pillButtons` defaults to a pill. `borders.width` is the idle field stroke, clamped to 0...4. `colorScheme` is `automatic`, `light`, or `dark`. On a mounted Element, call `updateAppearance` / `updateWalletAppearance`. See [`exampleAppearance()`](example/lib/sample_helpers.dart) for a copy-paste palette.
+
+**Customer details** — `customerDetails` collects shopper details before card, saved-card, and crypto pay when `card` is on. `applePay` and `googlePay` ask the wallet for the same sections. The field list comes from the account, unless `fields` replaces it. `defaultValues` prefills the card form. A missing required field fails with `CUSTOMER_DETAILS_INVALID` and does not consume the order.
+
+**Crypto** — `paymentMethods.crypto` is off unless `enabled` is true. Continue opens the hosted page. Crypto is offered only for a purchase in auth-and-capture mode. Handle `PaymentResultProcessing` when the transfer is on-chain, and read `transaction.cryptoTransactionStatus`.
 
 **Locale** — `options.locale` sets UI copy and pay-button amount punctuation. Supported languages: `en`, `el`, `ro`, `bg`, `hu`, `pl`. Region tags (`en-US`, `pl-PL`) work; unknown languages fall back to English.
 
@@ -430,7 +447,7 @@ Use only these merchant-facing exports from `package:xmoney/xmoney.dart`:
 | --------------- | ----- |
 | Config / models | `PaymentConfig` and nested options, `PaymentIntent`, `PaymentResult`, `PaymentError`, `Transaction`, `CardHolderVerificationResult` |
 | Payment Sheet   | `PaymentSheet`, `PaymentSheetController`, `PaymentSheetEvent` (`PaymentSheetReadyEvent`, `PaymentSheetProcessingEvent`, `PaymentSheetUpdateFailedEvent`) |
-| Payment Element | `PaymentElement`, `PaymentElementController` (`confirm`, `updateOrder`, `updateOrderWith`, `isUpdateCurrent`, `updateAppearance`, `updateLocale`, `updateStyle`, `updateWalletAppearance`), `PaymentElementEvent` (including `PaymentElementUpdateFailedEvent`) |
+| Payment Element | `PaymentElement`, `PaymentElementController` (`confirm`, `updateOrder`, `updateOrderWith`, `isUpdateCurrent`, `updateAppearance`, `updateLocale`, `updateWalletAppearance`), `PaymentElementEvent` (including `PaymentElementUpdateFailedEvent`) |
 | Apple Pay       | `ApplePay` (`init`, `present`, `updateOrder`, `dismiss`, `getState`), `ApplePayButton`, `WalletPayButtonController` (`updateOrder`, `updateOrderWith`, `isUpdateCurrent`), `WalletPayEvent` (including `WalletPayUpdateFailedEvent`) |
 | Google Pay      | `GooglePay` (`init`, `present`, `updateOrder`, `dismiss`, `getState`), `GooglePayButton`, `WalletPayButtonController` (`updateOrder`, `updateOrderWith`, `isUpdateCurrent`), `WalletPayEvent` (including `WalletPayUpdateFailedEvent`) |
 | Errors          | `XMoneyPaymentError` (`NOT_LINKED` when the plugin is missing) |
