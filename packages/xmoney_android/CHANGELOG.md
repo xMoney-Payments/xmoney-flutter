@@ -4,6 +4,18 @@ All notable changes to the `xmoney_android` package are documented here.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-10
+
+### Changed
+
+- Pins Maven `com.xmoney:paymentsheet`, `paymentelement`, and `googlepay` to **1.2.0**.
+- Appearance is parsed with native `Appearance.from`. `updateStyle` is removed. Color scheme travels on the appearance map.
+
+### Added
+
+- `customerDetails` and `paymentMethods.crypto` are passed through to the native SDK.
+- `PaymentResult.Processing` is encoded as `status: processing`, and `cryptoTransactionStatus` is included on the transaction.
+
 ## [1.0.0] - 2026-10-22
 
 First stable release.

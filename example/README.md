@@ -2,7 +2,7 @@
 
 In-repo demo for the SDK. One Flutter app, a launcher, copy-paste samples, three merchant scenarios, and an internal playground.
 
-Sun/moon toggle for **light / dark** (saved across Integrations, Advanced, and Playground). Scenario stores hide it and use their own accent. Samples pass a matching `AppearanceConfig` (`colorsLight` / `colorsDark`) so the SDK form sits on the merchant page instead of the library defaults.
+Sun/moon toggle for **light / dark** (saved across Integrations, Advanced, and Playground). Scenario stores hide it and use their own accent. Samples pass a matching `Appearance` (`brandColor`, `backgroundColor`, `colorScheme`) so the SDK form sits on the merchant page instead of the library defaults.
 
 ## Run
 
@@ -11,7 +11,6 @@ cp secrets.json.example secrets.json
 # Fill PUBLIC_KEY, API_KEY, API_BASE, CURRENCY, DESCRIPTION
 
 flutter pub get
-cd ios && pod install && cd ..
 flutter run
 # or pick a device: flutter run -d <device_id>
 ```
@@ -46,7 +45,8 @@ Integrations and name-check include a **Test cards** sheet with the four xMoney 
 ## Copy-paste notes
 
 - Integrations samples use `defaultPaymentConfig()` with saved cards and example appearance — adjust for your brand.
-- After `complete`, `failed`, or post-submit `canceled`, the order checksum is **consumed**. Create a new intent before paying again.
-- Closing Payment Sheet **before** pay does not consume; present the same intent (**Continue**).
+- After `complete` or `processing`, the order checksum is **consumed**. Create a new intent before paying again.
+- A `failed` result is consumed except when the code is `CUSTOMER_DETAILS_INVALID` or `METHOD_UNAVAILABLE`.
+- A `canceled` result is consumed only after the charge has started. Closing Payment Sheet before pay does not consume; present the same intent (**Continue**).
 - Embedded / wallet: keep merchant loading until `onEvent` `ready`, or until a failed `onResult` when the first load fails. Branch on `isOrderConsumed` after that.
 - Cart amounts are **minor units** (cents). The demo backend converts to a decimal only at the HTTP boundary.

@@ -647,10 +647,21 @@ class _SheetCheckoutState extends State<_SheetCheckout> {
           appearance: widget.brand.appearance,
         ),
       );
-      final result = await _sheet.present(intent);
+      var processed = false;
+      final result = await _sheet.present(
+        intent,
+        onEvent: (event) {
+          if (event is PaymentSheetReadyEvent && mounted) {
+            setState(() => _loading = false);
+          }
+          if (event is PaymentSheetProcessingEvent && event.isProcessing) {
+            processed = true;
+          }
+        },
+      );
       if (!mounted) return;
       setState(() => _loading = false);
-      final consumed = orderConsumed(result, result is! PaymentResultCanceled);
+      final consumed = orderConsumed(result, processed);
       if (consumed) {
         _heldIntent = null;
         widget.onFinished(result);
@@ -762,6 +773,8 @@ class _EmbeddedCheckoutState extends State<_EmbeddedCheckout> {
   PaymentIntent? _intent;
   String? _error;
   var _ready = false;
+  var _didProcess = false;
+  var _consumed = false;
   var _orderRequest = 0;
 
   int get _total => subtotalMinor(widget.lines);
@@ -805,6 +818,8 @@ class _EmbeddedCheckoutState extends State<_EmbeddedCheckout> {
       setState(() {
         _error = null;
         _intent = next;
+        _didProcess = false;
+        _consumed = false;
       });
     } catch (e) {
       if (!mounted || request != _orderRequest) return;
@@ -833,6 +848,8 @@ class _EmbeddedCheckoutState extends State<_EmbeddedCheckout> {
       setState(() {
         _error = null;
         _intent = next;
+        _didProcess = false;
+        _consumed = false;
       });
     } catch (e) {
       if (!mounted || request != _orderRequest || isSupersededUpdate(e)) return;
@@ -901,6 +918,14 @@ class _EmbeddedCheckoutState extends State<_EmbeddedCheckout> {
                       if (event is PaymentElementReadyEvent) {
                         setState(() => _ready = true);
                       }
+                      if (event is PaymentElementProcessingEvent &&
+                          event.isProcessing) {
+                        _didProcess = true;
+                      }
+                      if (event is PaymentElementAvailabilityEvent &&
+                          event.isOrderConsumed) {
+                        _consumed = true;
+                      }
                     },
                     onResult: (result) {
                       final bindError = bindFailureMessage(result);
@@ -910,10 +935,9 @@ class _EmbeddedCheckoutState extends State<_EmbeddedCheckout> {
                           _ready = true;
                         });
                       }
-                      if (orderConsumed(
-                        result,
-                        result is! PaymentResultCanceled,
-                      )) {
+                      // The native controller marks the order consumed once the
+                      // charge has started, including a cancel after that.
+                      if (_consumed || orderConsumed(result, _didProcess)) {
                         widget.onFinished(result);
                       }
                     },
@@ -961,35 +985,60 @@ class _ReceiptView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ok = result is PaymentResultComplete;
+    final colors = context.exampleColors;
+    final paid =
+        result is PaymentResultComplete || result is PaymentResultProcessing;
     return Column(
       children: [
         ExampleTopBar(
-          title: ok ? 'Thank you' : 'Payment',
-          subtitle: brand.name,
+          title: paid ? 'Receipt' : 'Payment',
           onBack: onBackToCart,
           showThemeToggle: false,
           showWordmark: true,
         ),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
             children: [
-              ExampleResultPanel(result: result),
-              const SizedBox(height: 12),
-              ExampleCard(
-                child: Column(
-                  children: [
-                    for (final line in lines) _SummaryLine(line: line),
-                  ],
-                ),
+              ExampleResultPanel(
+                result: result,
+                fallbackAmount: formatMoney(subtotalMinor(lines)),
+                successTitle: 'Order confirmed',
+                failureTitle: 'Payment didn’t go through',
               ),
-              const SizedBox(height: 16),
-              if (ok)
-                ExampleButton(label: 'Done', onPressed: onDone)
+              if (lines.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                ExampleCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        'ITEMS',
+                        style: TextStyle(
+                          color: colors.muted,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.2,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      for (final line in lines) _SummaryLine(line: line),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+          child: Column(
+            children: [
+              if (paid)
+                ExampleButton(label: 'Back to ${brand.name}', onPressed: onDone)
               else ...[
                 ExampleButton(label: 'Try again', onPressed: onRetry),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 ExampleButton(
                   label: 'Back to cart',
                   variant: ExampleButtonVariant.secondary,

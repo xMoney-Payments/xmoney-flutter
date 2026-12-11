@@ -4,6 +4,35 @@ All notable changes to the `xmoney` package are documented here.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-10
+
+Pins native SDKs to Swift package `xmoney-ios` **1.2.0** and Maven `com.xmoney:*` **1.2.0** (via `xmoney_android` and `xmoney_ios` 1.2.0).
+
+### Breaking changes
+
+- `AppearanceConfig`, `AppearanceColors`, `PrimaryButtonConfig`, `PrimaryButtonColors`, `UserInterfaceStyle`, `OptionsConfig.style`, and `PaymentElementController.updateStyle` are removed.
+- Appearance is `Appearance`. Color scheme is `appearance.colorScheme`. A mounted form changes it through `updateAppearance`.
+- Exhaustive switches on `PaymentResult` must handle `PaymentResultProcessing`.
+
+### Migration
+
+| 1.1 | 1.2 |
+| --- | --- |
+| `options.style` / `updateStyle` | `appearance.colorScheme` (`automatic`, `light`, or `dark`) and `updateAppearance` |
+| `colors` / `colorsLight` / `colorsDark` | `brandColor`, `accentColor`, `backgroundColor`, `neutralTint`, `overrides`. A color is one hex string, or `ThemeColor.pair` for light and dark. |
+| `borderRadius` | `shape.corners` (`Corners.sharp`, `Corners.standard`, `Corners.rounded`, or `Corners.radius` from 0 to 24) |
+| `borderWidth` | `borders.width` |
+| `primaryButton` | `brandColor`, `shape.pillButtons`, `overrides.onBrandColor` |
+| `font.scale` | Removed. The system font scale applies. |
+| `font.family` | `typography.fontFamily` |
+
+Handle `PaymentResultProcessing`: the crypto transfer is on-chain and waiting for confirmation. The order is consumed. Do not offer a retry. `CUSTOMER_DETAILS_INVALID` and `METHOD_UNAVAILABLE` do not consume the order. Other failures still do.
+
+### Added
+
+- `PaymentConfig.customerDetails` and `paymentMethods.crypto`.
+- `PaymentResultProcessing` and `Transaction.cryptoTransactionStatus`.
+
 ## [1.0.0] - 2026-10-22
 
 First stable release.

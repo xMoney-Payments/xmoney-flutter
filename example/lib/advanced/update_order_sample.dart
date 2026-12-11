@@ -214,7 +214,7 @@ class _UpdateOrderSampleState extends State<UpdateOrderSample> {
                   },
                   onResult: (result) {
                     setState(() => _lastResult = result);
-                    if (result is! PaymentResultCanceled) {
+                    if (orderConsumed(result, false)) {
                       setState(() => _consumed = true);
                     }
                   },

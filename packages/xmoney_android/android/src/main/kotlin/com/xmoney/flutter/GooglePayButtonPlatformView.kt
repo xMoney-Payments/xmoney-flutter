@@ -126,7 +126,7 @@ internal class GooglePayButtonPlatformView(
                                 emitEvent(
                                     mapOf(
                                         "type" to "onUpdateFailed",
-                                        "code" to event.error.code,
+                                        "code" to paymentErrorCode(event.error),
                                         "message" to event.error.merchantMessage(),
                                     ),
                                 )
@@ -152,6 +152,24 @@ internal class GooglePayButtonPlatformView(
             frame.descendantFocusability = frameFocusability
             composeView.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
         }
+    }
+
+    /// Copies [locale] onto the prepared config. [rememberGooglePay] applies it
+    /// in a SideEffect, so the controller is not recreated.
+    private fun applyLocale(locale: String) {
+        val options = (configurationMap["options"] as? Map<*, *>)
+            ?.entries
+            ?.associate { it.key.toString() to it.value }
+            ?.toMutableMap()
+            ?: mutableMapOf()
+        options["locale"] = locale
+        configurationMap = configurationMap.toMutableMap().apply {
+            put("options", options)
+        }
+        val current = prepared ?: return
+        prepared = current.first.copy(
+            options = current.first.options.copy(locale = locale),
+        ) to current.second
     }
 
     /// Widget appearance wins. Otherwise keep the style from the configuration,
@@ -191,6 +209,11 @@ internal class GooglePayButtonPlatformView(
                 val map = call.arguments as? Map<String, Any?>
                 appearanceMap = map
                 controllerRef?.updateAppearance(BridgeConfigParser.parseWalletAppearance(map))
+                result.success(null)
+            }
+            "updateLocale" -> {
+                val locale = (call.arguments as? Map<*, *>)?.get("locale") as? String
+                if (locale != null) applyLocale(locale)
                 result.success(null)
             }
             "updateProps" -> {
@@ -259,10 +282,8 @@ internal class GooglePayButtonPlatformView(
                     "Superseded by a newer updateOrder call",
                     null,
                 )
-            } catch (error: PaymentError.PaymentInProgress) {
-                result.error("PAYMENT_IN_PROGRESS", error.merchantMessage(), null)
             } catch (error: PaymentError) {
-                result.error(error.code, error.merchantMessage(), null)
+                result.error(paymentErrorCode(error), error.merchantMessage(), null)
             } catch (_: Exception) {
                 result.error("PRESENT_ERROR", "Failed to present", null)
             } finally {
@@ -306,10 +327,8 @@ internal class GooglePayButtonPlatformView(
                 result.success(null)
             } catch (error: CancellationException) {
                 result.error("SUPERSEDED_UPDATE_ORDER", "Superseded by a newer updateOrder call", null)
-            } catch (error: PaymentError.PaymentInProgress) {
-                result.error("PAYMENT_IN_PROGRESS", error.merchantMessage(), null)
             } catch (error: PaymentError) {
-                result.error(error.code, error.merchantMessage(), null)
+                result.error(paymentErrorCode(error), error.merchantMessage(), null)
             } catch (error: Exception) {
                 result.error("PRESENT_ERROR", "Failed to present", null)
             }

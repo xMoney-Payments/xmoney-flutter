@@ -4,6 +4,19 @@ All notable changes to the `xmoney_ios` package are documented here.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-10
+
+### Changed
+
+- Pins Swift package `xmoney-ios` to **1.2.0**. CocoaPods Trunk stopped accepting new versions on 2026-12-02, so `XMoneyPaymentSheet` 1.2.0 is not on trunk. Apps that still run `pod install` must depend on git tag `1.2.0`.
+- Appearance is parsed with `PaymentConfig.Appearance.from`. `updateStyle` is removed. Color scheme travels on the appearance map.
+- Apple Pay button appearance from `paymentMethods.applePay` is applied with the rest of the method config.
+
+### Added
+
+- `customerDetails` and `paymentMethods.crypto` are passed through to the native SDK.
+- `PaymentResult.processing` is encoded as `status: processing`, and `cryptoTransactionStatus` is included on the transaction.
+
 ## [1.0.0] - 2026-10-22
 
 First stable release.

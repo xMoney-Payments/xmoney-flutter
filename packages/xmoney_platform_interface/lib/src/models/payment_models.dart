@@ -23,12 +23,13 @@ enum SubmitButtonType {
   final String value;
 }
 
-enum UserInterfaceStyle {
+/// Host color scheme. [automatic] follows the system setting.
+enum ColorSchemePreference {
   automatic('automatic'),
-  alwaysLight('alwaysLight'),
-  alwaysDark('alwaysDark');
+  light('light'),
+  dark('dark');
 
-  const UserInterfaceStyle(this.value);
+  const ColorSchemePreference(this.value);
   final String value;
 }
 
@@ -160,6 +161,8 @@ final class WalletPayAvailabilityEvent extends WalletPayEvent {
 enum WalletButtonColor {
   white('white'),
   black('black'),
+
+  /// Apple Pay only. Android's parser returns null for this value.
   whiteOutline('white-outline');
 
   const WalletButtonColor(this.value);
@@ -175,138 +178,185 @@ enum WalletButtonType {
   donate('donate'),
   order('order'),
   subscribe('subscribe'),
+
+  /// Apple Pay only. Android's parser returns null for this value.
   topUp('topUp');
 
   const WalletButtonType(this.value);
   final String value;
 }
 
-class AppearanceColors {
-  const AppearanceColors({
-    this.primary,
-    this.background,
-    this.componentBackground,
-    this.componentBorder,
-    this.componentDivider,
-    this.primaryText,
-    this.secondaryText,
-    this.componentText,
-    this.placeholderText,
-    this.icon,
-    this.error,
-    this.containerBorder,
+/// One color, or a light and dark pair. `#RRGGBB` or `#AARRGGBB`.
+///
+/// [ThemeColor.new] paints the same color in both schemes.
+class ThemeColor {
+  const ThemeColor(this.value) : light = null, dark = null;
+
+  const ThemeColor.pair({required String this.light, required String this.dark})
+    : value = null;
+
+  final String? value;
+  final String? light;
+  final String? dark;
+
+  Object toJson() {
+    if (value != null) return value!;
+    return {'light': light, 'dark': dark};
+  }
+}
+
+/// Corner scale 0...24, or a named stop.
+///
+/// [Corners.sharp] is 0, [Corners.standard] is 16 (`default`), and
+/// [Corners.rounded] is 24.
+class Corners {
+  const Corners.sharp() : _json = 'sharp';
+
+  const Corners.standard() : _json = 'default';
+
+  const Corners.rounded() : _json = 'rounded';
+
+  const Corners.radius(double radius) : _json = radius;
+
+  final Object _json;
+
+  Object toJson() => _json;
+}
+
+/// Exact semantic colors. Each one replaces only the role it names.
+class AppearanceOverrides {
+  const AppearanceOverrides({
+    this.onBrandColor,
+    this.textColor,
+    this.linkColor,
+    this.borderColor,
+    this.componentColor,
+    this.selectedColor,
+    this.secondaryButtonColor,
   });
 
-  final String? primary;
-  final String? background;
-  final String? componentBackground;
-  final String? componentBorder;
-  final String? componentDivider;
-  final String? primaryText;
-  final String? secondaryText;
-  final String? componentText;
-  final String? placeholderText;
-  final String? icon;
-  final String? error;
-  final String? containerBorder;
+  final ThemeColor? onBrandColor;
+  final ThemeColor? textColor;
+  final ThemeColor? linkColor;
+  final ThemeColor? borderColor;
+  final ThemeColor? componentColor;
+  final ThemeColor? selectedColor;
+  final ThemeColor? secondaryButtonColor;
 
   Map<String, dynamic> toJson() => {
-    if (primary != null) 'primary': primary,
-    if (background != null) 'background': background,
-    if (componentBackground != null) 'componentBackground': componentBackground,
-    if (componentBorder != null) 'componentBorder': componentBorder,
-    if (componentDivider != null) 'componentDivider': componentDivider,
-    if (primaryText != null) 'primaryText': primaryText,
-    if (secondaryText != null) 'secondaryText': secondaryText,
-    if (componentText != null) 'componentText': componentText,
-    if (placeholderText != null) 'placeholderText': placeholderText,
-    if (icon != null) 'icon': icon,
-    if (error != null) 'error': error,
-    if (containerBorder != null) 'containerBorder': containerBorder,
+    if (onBrandColor != null) 'onBrandColor': onBrandColor!.toJson(),
+    if (textColor != null) 'textColor': textColor!.toJson(),
+    if (linkColor != null) 'linkColor': linkColor!.toJson(),
+    if (borderColor != null) 'borderColor': borderColor!.toJson(),
+    if (componentColor != null) 'componentColor': componentColor!.toJson(),
+    if (selectedColor != null) 'selectedColor': selectedColor!.toJson(),
+    if (secondaryButtonColor != null)
+      'secondaryButtonColor': secondaryButtonColor!.toJson(),
   };
 }
 
-class PrimaryButtonColors {
-  const PrimaryButtonColors({this.background, this.text, this.border});
-
-  final String? background;
-  final String? text;
-  final String? border;
-
-  Map<String, dynamic> toJson() => {
-    if (background != null) 'background': background,
-    if (text != null) 'text': text,
-    if (border != null) 'border': border,
-  };
-}
-
-class PrimaryButtonConfig {
-  const PrimaryButtonConfig({
-    this.fontFamily,
-    this.colors,
-    this.colorsLight,
-    this.colorsDark,
-    this.borderRadius,
-    this.borderWidth,
-  });
+/// Type family. The system font scale applies.
+class AppearanceTypography {
+  const AppearanceTypography({this.fontFamily});
 
   final String? fontFamily;
-  final PrimaryButtonColors? colors;
-  final PrimaryButtonColors? colorsLight;
-  final PrimaryButtonColors? colorsDark;
-  final double? borderRadius;
-  final double? borderWidth;
 
   Map<String, dynamic> toJson() => {
-    if (fontFamily != null) 'font': {'family': fontFamily},
-    if (colors != null) 'colors': colors!.toJson(),
-    if (colorsLight != null) 'colorsLight': colorsLight!.toJson(),
-    if (colorsDark != null) 'colorsDark': colorsDark!.toJson(),
-    if (borderRadius != null || borderWidth != null)
-      'shapes': {
-        if (borderRadius != null) 'borderRadius': borderRadius,
-        if (borderWidth != null) 'borderWidth': borderWidth,
-      },
+    if (fontFamily != null) 'fontFamily': fontFamily,
   };
 }
 
-class AppearanceConfig {
-  const AppearanceConfig({
-    this.fontFamily,
-    this.fontScale,
-    this.colors,
-    this.colorsLight,
-    this.colorsDark,
-    this.borderRadius,
-    this.borderWidth,
-    this.primaryButton,
-  });
+/// Idle field stroke, in points, clamped to 0...4 by the native SDK.
+class AppearanceBorders {
+  const AppearanceBorders({this.width});
 
-  final String? fontFamily;
-  final double? fontScale;
-  final AppearanceColors? colors;
-  final AppearanceColors? colorsLight;
-  final AppearanceColors? colorsDark;
-  final double? borderRadius;
-  final double? borderWidth;
-  final PrimaryButtonConfig? primaryButton;
+  final double? width;
+
+  Map<String, dynamic> toJson() => {if (width != null) 'width': width};
+}
+
+/// Control geometry. [AppearanceShape.pillButtons] defaults to a pill when omitted.
+class AppearanceShape {
+  const AppearanceShape({this.corners, this.pillButtons});
+
+  final Corners? corners;
+  final bool? pillButtons;
 
   Map<String, dynamic> toJson() => {
-    if (fontFamily != null || fontScale != null)
-      'font': {
-        if (fontFamily != null) 'family': fontFamily,
-        if (fontScale != null) 'scale': fontScale,
-      },
-    if (colors != null) 'colors': colors!.toJson(),
-    if (colorsLight != null) 'colorsLight': colorsLight!.toJson(),
-    if (colorsDark != null) 'colorsDark': colorsDark!.toJson(),
-    if (borderRadius != null || borderWidth != null)
-      'shapes': {
-        if (borderRadius != null) 'borderRadius': borderRadius,
-        if (borderWidth != null) 'borderWidth': borderWidth,
-      },
-    if (primaryButton != null) 'primaryButton': primaryButton!.toJson(),
+    if (corners != null) 'corners': corners!.toJson(),
+    if (pillButtons != null) 'pillButtons': pillButtons,
   };
+}
+
+/// Merchant theme. An empty value is the built-in light and dark themes.
+///
+/// Native `Appearance.from` reads these keys. Overrides are painted as sent.
+class Appearance {
+  const Appearance({
+    this.colorScheme,
+    this.brandColor,
+    this.accentColor,
+    this.backgroundColor,
+    this.neutralTint,
+    this.overrides,
+    this.typography,
+    this.borders,
+    this.shape,
+  });
+
+  final ColorSchemePreference? colorScheme;
+  final ThemeColor? brandColor;
+  final ThemeColor? accentColor;
+  final ThemeColor? backgroundColor;
+  final ThemeColor? neutralTint;
+  final AppearanceOverrides? overrides;
+  final AppearanceTypography? typography;
+  final AppearanceBorders? borders;
+  final AppearanceShape? shape;
+
+  Appearance copyWith({
+    ColorSchemePreference? colorScheme,
+    ThemeColor? brandColor,
+    ThemeColor? accentColor,
+    ThemeColor? backgroundColor,
+    ThemeColor? neutralTint,
+    AppearanceOverrides? overrides,
+    AppearanceTypography? typography,
+    AppearanceBorders? borders,
+    AppearanceShape? shape,
+  }) {
+    return Appearance(
+      colorScheme: colorScheme ?? this.colorScheme,
+      brandColor: brandColor ?? this.brandColor,
+      accentColor: accentColor ?? this.accentColor,
+      backgroundColor: backgroundColor ?? this.backgroundColor,
+      neutralTint: neutralTint ?? this.neutralTint,
+      overrides: overrides ?? this.overrides,
+      typography: typography ?? this.typography,
+      borders: borders ?? this.borders,
+      shape: shape ?? this.shape,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final overrideJson = overrides?.toJson();
+    final typographyJson = typography?.toJson();
+    final borderJson = borders?.toJson();
+    final shapeJson = shape?.toJson();
+    return {
+      if (colorScheme != null) 'colorScheme': colorScheme!.value,
+      if (brandColor != null) 'brandColor': brandColor!.toJson(),
+      if (accentColor != null) 'accentColor': accentColor!.toJson(),
+      if (backgroundColor != null) 'backgroundColor': backgroundColor!.toJson(),
+      if (neutralTint != null) 'neutralTint': neutralTint!.toJson(),
+      if (overrideJson != null && overrideJson.isNotEmpty)
+        'overrides': overrideJson,
+      if (typographyJson != null && typographyJson.isNotEmpty)
+        'typography': typographyJson,
+      if (borderJson != null && borderJson.isNotEmpty) 'borders': borderJson,
+      if (shapeJson != null && shapeJson.isNotEmpty) 'shape': shapeJson,
+    };
+  }
 }
 
 class SavedCardsConfig {
@@ -427,28 +477,129 @@ class GooglePayConfig {
   };
 }
 
+/// Shows "Pay with crypto". Continue opens the hosted crypto page. Off unless enabled.
+class CryptoConfig {
+  const CryptoConfig({this.enabled});
+
+  final bool? enabled;
+
+  Map<String, dynamic> toJson() => {if (enabled != null) 'enabled': enabled};
+}
+
 class PaymentMethodsConfig {
-  const PaymentMethodsConfig({this.applePay, this.googlePay});
+  const PaymentMethodsConfig({this.applePay, this.googlePay, this.crypto});
 
   final ApplePayConfig? applePay;
   final GooglePayConfig? googlePay;
+  final CryptoConfig? crypto;
 
   Map<String, dynamic> toJson() => {
     if (applePay != null) 'applePay': applePay!.toJson(),
     if (googlePay != null) 'googlePay': googlePay!.toJson(),
+    if (crypto != null) 'crypto': crypto!.toJson(),
+  };
+}
+
+/// Which blocks to collect. A flag left off is not collected.
+///
+/// When set, this replaces the account field list. It is not merged with it.
+class CustomerDetailsFields {
+  const CustomerDetailsFields({
+    this.fullName,
+    this.email,
+    this.phone,
+    this.address,
+  });
+
+  final bool? fullName;
+  final bool? email;
+  final bool? phone;
+  final bool? address;
+
+  Map<String, dynamic> toJson() => {
+    if (fullName != null) 'fullName': fullName,
+    if (email != null) 'email': email,
+    if (phone != null) 'phone': phone,
+    if (address != null) 'address': address,
+  };
+}
+
+/// Prefills the card form. Wallets do not use these values.
+class CustomerDetailsDefaults {
+  const CustomerDetailsDefaults({
+    this.fullName,
+    this.email,
+    this.phone,
+    this.country,
+    this.region,
+    this.city,
+    this.postalCode,
+    this.address,
+  });
+
+  final String? fullName;
+  final String? email;
+  final String? phone;
+  final String? country;
+  final String? region;
+  final String? city;
+  final String? postalCode;
+  final String? address;
+
+  Map<String, dynamic> toJson() => {
+    if (fullName != null) 'fullName': fullName,
+    if (email != null) 'email': email,
+    if (phone != null) 'phone': phone,
+    if (country != null) 'country': country,
+    if (region != null) 'region': region,
+    if (city != null) 'city': city,
+    if (postalCode != null) 'postalCode': postalCode,
+    if (address != null) 'address': address,
+  };
+}
+
+/// Which payment methods collect shopper details.
+///
+/// The field list comes from the account, unless [fields] is set.
+class CustomerDetailsConfig {
+  const CustomerDetailsConfig({
+    this.card,
+    this.applePay,
+    this.googlePay,
+    this.fields,
+    this.defaultValues,
+  });
+
+  /// Collect details before card, saved-card, and crypto pay.
+  final bool? card;
+
+  /// iOS. Apple Pay asks Wallet for the same sections.
+  final bool? applePay;
+
+  /// Android. Google Pay requests the billing contact.
+  final bool? googlePay;
+
+  final CustomerDetailsFields? fields;
+
+  final CustomerDetailsDefaults? defaultValues;
+
+  Map<String, dynamic> toJson() => {
+    if (card != null) 'card': card,
+    if (applePay != null) 'applePay': applePay,
+    if (googlePay != null) 'googlePay': googlePay,
+    if (fields != null) 'fields': fields!.toJson(),
+    if (defaultValues != null) 'defaultValues': defaultValues!.toJson(),
   };
 }
 
 class OptionsConfig {
-  const OptionsConfig({this.locale, this.style, this.appearance});
+  const OptionsConfig({this.locale, this.appearance});
 
   final String? locale;
-  final UserInterfaceStyle? style;
-  final AppearanceConfig? appearance;
+  final Appearance? appearance;
 
   Map<String, dynamic> toJson() => {
     if (locale != null) 'locale': locale,
-    if (style != null) 'style': style!.value,
     if (appearance != null) 'appearance': appearance!.toJson(),
   };
 }
@@ -458,18 +609,21 @@ class PaymentConfig {
     required this.publicKey,
     this.card,
     this.paymentMethods,
+    this.customerDetails,
     this.options,
   });
 
   final String publicKey;
   final CardConfig? card;
   final PaymentMethodsConfig? paymentMethods;
+  final CustomerDetailsConfig? customerDetails;
   final OptionsConfig? options;
 
   Map<String, dynamic> toJson() => {
     'publicKey': publicKey,
     if (card != null) 'card': card!.toJson(),
     if (paymentMethods != null) 'paymentMethods': paymentMethods!.toJson(),
+    if (customerDetails != null) 'customerDetails': customerDetails!.toJson(),
     if (options != null) 'options': options!.toJson(),
   };
 }
@@ -527,6 +681,29 @@ class TransactionCustomer {
   final int? creationTimestamp;
 }
 
+/// Status of the provider payment behind a crypto transaction.
+///
+/// Omitted when the API leaves it out or sends an unknown value.
+enum TransactionCryptoStatus {
+  requiresPaymentMethod('requires_payment_method'),
+  requiresConfirmation('requires_confirmation'),
+  requiresAction('requires_action'),
+  processing('processing'),
+  succeeded('succeeded'),
+  canceled('canceled');
+
+  const TransactionCryptoStatus(this.value);
+  final String value;
+
+  static TransactionCryptoStatus? tryParse(String? raw) {
+    if (raw == null) return null;
+    for (final status in values) {
+      if (status.value == raw) return status;
+    }
+    return null;
+  }
+}
+
 class Transaction {
   const Transaction({
     this.id,
@@ -537,6 +714,7 @@ class Transaction {
     this.externalOrderId,
     this.description,
     this.customerData,
+    this.cryptoTransactionStatus,
   });
 
   final String? id;
@@ -547,6 +725,9 @@ class Transaction {
   final String? externalOrderId;
   final String? description;
   final TransactionCustomer? customerData;
+
+  /// Set for crypto payments only.
+  final TransactionCryptoStatus? cryptoTransactionStatus;
 }
 
 class PaymentError {
@@ -574,6 +755,16 @@ class PaymentResultFailed extends PaymentResult {
 
 class PaymentResultCanceled extends PaymentResult {
   const PaymentResultCanceled();
+}
+
+/// Crypto transfer is on-chain and waiting for confirmation.
+///
+/// The order is consumed. Do not offer a retry. Poll the transaction from
+/// your backend, or wait for the webhook.
+class PaymentResultProcessing extends PaymentResult {
+  const PaymentResultProcessing(this.transaction);
+
+  final Transaction transaction;
 }
 
 class WalletState {
